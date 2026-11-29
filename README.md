@@ -6,6 +6,42 @@
 
 ---
 
+## 当前仓库入口
+
+| 想找什么 | 直接打开 |
+| --- | --- |
+| 启动中文上位机、发布任务、查看节点或导出实验 | [Python 项目说明](project/README.md) · [上位机操作手册](project/DASHBOARD.md) · [Windows 启动脚本](project/run.bat) |
+| 理解目录、源码分工与算法 | [Python 源码详解](Explain.md) · [C 固件源码详解](firmware/explain.md) |
+| 找到评分、投票和重分配的源代码 | [任务评分](project/task_manager/task_scorer.py) · [候选排序和多数判定](project/task_manager/task_allocator.py) · [认领、租约和恢复](project/task_manager/task_coordinator.py) |
+| 跟踪六节点之间的消息 | [节点入口](project/node_manager/node.py) · [通信总线](project/communication/message_bus.py) · [网络模拟器](project/communication/network_simulator.py) |
+| 查看测试和实验结果 | [Python 测试报告](project/TEST_REPORT.md) · [C 主机测试](firmware/tests/test_bench.c) |
+| 用 Keil 或 Cube 工程接入 STM32 | [C 固件入口和 HAL 适配步骤](firmware/README.md) · [硬件手册参数](firmware/config/hardware.md) · [串口诊断工具](project/hardware/serial_probe.py) |
+| 查最初的项目思路和帧草案 | [思路与核心竞争力](basic_thought.md) · [原 16 字节帧草案](frame.c) |
+
+## 当前实现与原方案
+
+- [project/](project/) 是电脑侧 Python 上位机和六节点仿真。仿真消息使用 JSON，任务由节点独立评分，在固定六成员下以四票和租约授权。
+- [firmware/](firmware/) 是 STM32 侧 C 固件。当前实现单板心跳和 PING/PONG，使用独立的 10 字节联调帧。已有主机测试，目标编译、烧录和无线联调待验证。
+- 下方是原总方案，保留原平台角色、模块型号、16 字节草案和预定验收指标。当前选定板卡和无线模块的参数见 [硬件手册参数](firmware/config/hardware.md)，当前实验结果见 [Python 测试报告](project/TEST_REPORT.md)。
+
+## 原总方案目录
+
+1. [总体](#plan-overview)
+2. [任务链](#plan-workflow)
+3. [通信](#plan-communication) · [16 字节帧草案](#plan-frame) · [原认领评分](#plan-scoring)
+4. [平台要求](#plan-platform)
+5. [软件](#plan-software)
+6. [采买](#plan-purchasing)
+7. [进度](#plan-schedule)
+8. [验收](#plan-acceptance)
+9. [风险](#plan-risks)
+10. [范围边界](#plan-scope)
+
+
+---
+
+<a name="plan-overview"></a>
+
 ## 第一部分：总体
 
 ### 1.1 一句话
@@ -56,6 +92,8 @@
 
 ---
 
+<a name="plan-workflow"></a>
+
 ## 第二部分：任务链
 
 ### 2.1 三段
@@ -75,6 +113,8 @@ N2（挂载）与 N4（中继）按需插入，不占主线。
 全程无中心下发指令，任一节点均可发起 TARGET。
 
 ---
+
+<a name="plan-communication"></a>
 
 ## 第三部分：通信（核心）
 
@@ -98,6 +138,8 @@ v1 只做 3.1–3.7：拓扑、双链路、帧格式、消息类型、状态机�
 五个节点全部同时配两条，不做选配。
 
 关键报文（心跳、目标坐标）同时走两条；接收端按（src, seq）去重。
+
+<a name="plan-frame"></a>
 
 ### 3.3 帧格式（16 字节）
 
@@ -130,6 +172,8 @@ v1 只做 3.1–3.7：拓扑、双链路、帧格式、消息类型、状态机�
 
 - **邻居**：未知 →（收心跳）→ 在线 →（3 s 无）→ 疑似离线 →（10 s 无）→ 删除。
 - **任务**：空闲 →（收 TARGET）→ 评估 →（评分最高）→ 认领 →（60 s 无进展）→ 空闲。
+
+<a name="plan-scoring"></a>
 
 ### 3.6 认领评分
 
@@ -226,6 +270,8 @@ score = 0.6 * 距离归一 + 0.3 * (1 - 电量) + 0.1 * 能力匹配
 
 ---
 
+<a name="plan-platform"></a>
+
 ## 第四部分：平台要求（指标型，不锁型号）
 
 ### 4.1 通用电气要求
@@ -265,6 +311,8 @@ score = 0.6 * 距离归一 + 0.3 * (1 - 电量) + 0.1 * 能力匹配
 
 ---
 
+<a name="plan-software"></a>
+
 ## 第五部分：软件
 
 ### 5.1 模块划分
@@ -285,6 +333,8 @@ score = 0.6 * 距离归一 + 0.3 * (1 - 电量) + 0.1 * 能力匹配
 
 ---
 
+<a name="plan-purchasing"></a>
+
 ## 第六部分：采买（四批，4205 元）
 
 | 批次 | 内容 | 金额 |
@@ -301,6 +351,8 @@ score = 0.6 * 距离归一 + 0.3 * (1 - 电量) + 0.1 * 能力匹配
 
 ---
 
+<a name="plan-schedule"></a>
+
 ## 第七部分：进度
 
 | 阶段 | 时长 | 交付物 | 判据 |
@@ -312,6 +364,8 @@ score = 0.6 * 距离归一 + 0.3 * (1 - 电量) + 0.1 * 能力匹配
 **里程碑**：第三个月末，通信必须跑通。跑不通就转 C 路线。
 
 ---
+
+<a name="plan-acceptance"></a>
 
 ## 第八部分：验收（五个实验）
 
@@ -325,6 +379,8 @@ score = 0.6 * 距离归一 + 0.3 * (1 - 电量) + 0.1 * 能力匹配
 
 ---
 
+<a name="plan-risks"></a>
+
 ## 第九部分：风险
 
 | 风险 | 影响 | 对策 |
@@ -337,6 +393,8 @@ score = 0.6 * 距离归一 + 0.3 * (1 - 电量) + 0.1 * 能力匹配
 | 平台做不出来 | 无法演示 | 三周一过，直接买成品 |
 
 ---
+
+<a name="plan-scope"></a>
 
 ## 第十部分：明确不做
 
